@@ -45,6 +45,26 @@ jobs:
           Get-ChildItem .\dist\Seraphine | Select-Object Name, Length
           (Get-Item .\Seraphine.zip).Length
 
+      - name: Verify bundle contains app modules
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $toc = pyi-archive_viewer -l -r .\dist\Seraphine\Seraphine.exe
+          foreach ($m in @('qfluentwidgets', 'app.view.main_window', 'willump', 'PyQt5.QtWidgets')) {
+            if (-not ($toc -match [regex]::Escape($m))) { Write-Error "missing in bundle: $m"; exit 1 }
+            Write-Host "found: $m"
+          }
+
+      - name: Smoke test executable
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $p = Start-Process -FilePath .\dist\Seraphine\Seraphine.exe -WorkingDirectory .\dist\Seraphine -PassThru
+          Start-Sleep -Seconds 15
+          if ($p.HasExited) { Write-Error "Seraphine.exe exited early with code $($p.ExitCode)"; exit 1 }
+          Write-Host "Seraphine.exe alive after 15s (pid $($p.Id))"
+          Stop-Process -Id $p.Id -Force
+
       - name: Upload portable zip
         uses: actions/upload-artifact@v4
         with:
