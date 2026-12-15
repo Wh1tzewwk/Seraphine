@@ -50,9 +50,13 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $toc = pyi-archive_viewer -l -r .\dist\Seraphine\Seraphine.exe
-          foreach ($m in @('qfluentwidgets', 'app.view.main_window', 'willump', 'PyQt5.QtWidgets')) {
+          foreach ($m in @('qfluentwidgets', 'app.view.main_window', 'app.lol.connector', 'willump')) {
             if (-not ($toc -match [regex]::Escape($m))) { Write-Error "missing in bundle: $m"; exit 1 }
-            Write-Host "found: $m"
+            Write-Host "found in bundle: $m"
+          }
+          foreach ($f in @('_internal\PyQt5\QtWidgets.pyd', '_internal\PyQt5\Qt5\plugins\platforms\qwindows.dll')) {
+            if (-not (Test-Path ".\dist\Seraphine\$f")) { Write-Error "missing file: $f"; exit 1 }
+            Write-Host "found file: $f"
           }
 
       - name: Smoke test executable
