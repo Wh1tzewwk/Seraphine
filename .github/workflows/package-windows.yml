@@ -1,0 +1,53 @@
+name: Package Windows Portable
+
+on:
+  workflow_dispatch:
+
+jobs:
+  package:
+    runs-on: windows-2022
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.8'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install "pyinstaller<7"
+          pip list
+
+      - name: PyInstaller build
+        run: pyinstaller -w -i .\app\resource\images\logo.ico main.py
+
+      - name: Assemble portable folder
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Remove-Item -Recurse -Force .\build -ErrorAction SilentlyContinue
+          Remove-Item -Force .\main.spec -ErrorAction SilentlyContinue
+          Rename-Item -Path .\dist\main -NewName Seraphine
+          Rename-Item -Path .\dist\Seraphine\main.exe -NewName Seraphine.exe
+          Copy-Item .\app -Destination .\dist\Seraphine -Recurse
+          Remove-Item -Recurse -Force .\dist\Seraphine\app\common
+          Remove-Item -Recurse -Force .\dist\Seraphine\app\components
+          Remove-Item -Recurse -Force .\dist\Seraphine\app\lol
+          Remove-Item -Recurse -Force .\dist\Seraphine\app\config* -ErrorAction SilentlyContinue
+          Remove-Item -Recurse -Force .\dist\Seraphine\app\resource\game* -ErrorAction SilentlyContinue
+          Remove-Item -Force .\dist\Seraphine\app\resource\i18n\Seraphine.zh_CN.ts -ErrorAction SilentlyContinue
+          Remove-Item -Recurse -Force .\dist\Seraphine\app\view
+          Compress-Archive -Path .\dist\Seraphine\* -DestinationPath .\Seraphine.zip -Force
+          Get-ChildItem .\dist\Seraphine | Select-Object Name, Length
+          (Get-Item .\Seraphine.zip).Length
+
+      - name: Upload portable zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: Seraphine-portable
+          path: .\Seraphine.zip
+          if-no-files-found: error
