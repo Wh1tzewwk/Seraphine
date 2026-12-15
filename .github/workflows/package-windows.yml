@@ -59,14 +59,16 @@ jobs:
             Write-Host "found file: $f"
           }
 
-      - name: Smoke test executable
+      - name: End-to-end test extracted zip
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $p = Start-Process -FilePath .\dist\Seraphine\Seraphine.exe -WorkingDirectory .\dist\Seraphine -PassThru
+          Expand-Archive -Path .\Seraphine.zip -DestinationPath .\ziptest -Force
+          Write-Host "extracted files: $((Get-ChildItem .\ziptest -Recurse -File).Count)"
+          $p = Start-Process -FilePath .\ziptest\Seraphine.exe -WorkingDirectory .\ziptest -PassThru
           Start-Sleep -Seconds 15
-          if ($p.HasExited) { Write-Error "Seraphine.exe exited early with code $($p.ExitCode)"; exit 1 }
-          Write-Host "Seraphine.exe alive after 15s (pid $($p.Id))"
+          if ($p.HasExited) { Write-Error "Seraphine.exe from zip exited early with code $($p.ExitCode)"; exit 1 }
+          Write-Host "exe from extracted zip alive after 15s (pid $($p.Id))"
           Stop-Process -Id $p.Id -Force
 
       - name: Upload portable zip
